@@ -100,10 +100,52 @@ public class Gimnasio {
     }
  
     // RF2. Inscribir socio - boton "Inscribir"
+    
     public String inscribir(String documento, String nombre, String plan, String codigoClase) {
-        return "inscribir: sin implementar";
+
+        if (documento == null || documento.isEmpty() || nombre == null || nombre.isEmpty() || codigoClase == null || codigoClase.isEmpty()) {
+            return "ERROR: documento, nombre y codigo de clase son obligatorios";
+        }
+
+        ClaseGrupal clase = buscarClase(codigoClase);
+        if (clase == null) {
+            return "ERROR: la clase debe existir";
+        }
+
+        Socio socio = buscarSocio(documento);
+
+        if (socio != null && !socio.getNombre().equalsIgnoreCase(nombre)) {
+            return "ERROR: el documento no coincide con el nombre";
+        }
+
+        if (clase.estaInscrito(documento)) {
+            return "ERROR: este documento ya se encuentra registrado";
+        }
+
+        if (clase.estaEnListaEspera(documento)) {
+            return "ERROR: se encuentra en espera";
+        }
+
+        if (socio != null && socio.getPlan().equalsIgnoreCase("BASICO") && contarClasesInscritas(documento) >= 2) {
+            return "ERROR: plan basico con 2 clases";
+        }
+
+        if (socio == null) {
+            socio = new Socio(documento, nombre, plan);
+            socios.add(socio);
+        }
+
+        if (clase.hayCupo()) {
+            clase.getInscritos().add(socio);
+            return "Inscrito (" + clase.getInscritos().size() + "/" + clase.getCupo() + ")";
+        } else {
+            clase.getListaEspera().add(socio);
+            return "Clase llena, espera: posicion " + clase.getListaEspera().size();
+        }
     }
+    
     // RF3. Cancelar inscripcion - boton "Cancelar inscripcion"
+    
     public String cancelar(String documento, String codigoClase) {
         return "cancelar: sin implementar";
     }
