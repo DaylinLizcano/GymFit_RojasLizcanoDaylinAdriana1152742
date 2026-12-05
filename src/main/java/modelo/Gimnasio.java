@@ -145,8 +145,60 @@ public class Gimnasio {
     }
     
     // RF3. Cancelar inscripcion - boton "Cancelar inscripcion"
-    
-    public String cancelar(String documento, String codigoClase) {
-        return "cancelar: sin implementar";
+   public String cancelar(String documento, String codigoClase) {
+        if (documento == null || documento.isEmpty() || codigoClase == null || codigoClase.isEmpty()) {
+            return "ERROR: documento y codigo de clase son obligatorios";
+        }
+
+        ClaseGrupal clase = buscarClase(codigoClase);
+        if (clase == null) {
+            return "ERROR: " + codigoClase + " no existe";
+        }
+
+        Socio socio = buscarSocio(documento);
+        if (socio == null) {
+            return "ERROR: el socio no existe";
+        }
+
+        if (!clase.estaInscrito(documento) && !clase.estaEnListaEspera(documento)) {
+            return "ERROR: " + socio.getNombre() + " no esta en " + clase.getCodigo();
+        }
+
+        if (clase.estaEnListaEspera(documento)) {
+            clase.getListaEspera().remove(socio);
+            return socio.getNombre() + " sale de la lista de espera de " + clase.getCodigo();
+        }
+
+        clase.getInscritos().remove(socio);
+        String mensaje = socio.getNombre() + " sale. ";
+
+        if (clase.getListaEspera().isEmpty()) {
+            return mensaje + "No habia nadie en espera";
+        }
+
+        Socio elegido = null;
+        boolean encontrado = false;
+
+        for (Socio candidato : clase.getListaEspera()) {
+            if (!encontrado) {
+                if (candidato.getPlan().equalsIgnoreCase("BASICO") && contarClasesInscritas(candidato.getDocumento()) >= 2) {
+                    mensaje = mensaje + candidato.getNombre() + " se salta (2 clases). ";
+                } else {
+                    elegido = candidato;
+                    encontrado = true;
+                }
+            }
+        }
+
+        if (elegido != null) {
+            clase.getListaEspera().remove(elegido);
+            clase.getInscritos().add(elegido);
+            mensaje = mensaje + elegido.getNombre() + " pasa a inscrito ("
+                    + clase.getInscritos().size() + "/" + clase.getCupo() + ")";
+        } else {
+            mensaje = mensaje + "Nadie pudo ocupar el cupo";
+        }
+
+        return mensaje;
     }
 }
